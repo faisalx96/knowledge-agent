@@ -11,7 +11,7 @@ An LLM-powered agent that retrieves information from a markdown knowledge base u
 ## Installation
 
 ```bash
-pip install git+https://gitlab.com/your-org/estishraf-knowledge-base.git
+pip install -r requierments.txt
 ```
 
 ## Quick Start
