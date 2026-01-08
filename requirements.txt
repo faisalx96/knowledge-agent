@@ -1,0 +1,19 @@
+# Core
+python-dotenv>=1.0.0
+langgraph>=0.2.0
+langchain>=0.3.0
+langchain-openai>=0.2.0
+
+# OpenAI SDK (for embeddings + LLM, OpenAI-compatible APIs)
+openai>=1.0.0
+
+# Vector Database (embedded, no server needed)
+chromadb>=1.0.0
+
+# Visibility
+rich>=13.0.0
+langfuse>=2.0.0
+
+# Testing
+pytest>=7.0.0
+pytest-asyncio>=0.21.0
