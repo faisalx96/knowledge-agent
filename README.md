@@ -51,6 +51,17 @@ agent = KnowledgeAgent()  # reads from env vars
 result = agent.ask_sync("What tables contain employee data?")
 ```
 
+## Supported Formats
+
+| Format | Extensions |
+|--------|------------|
+| Markdown | `.md` |
+| Text | `.txt`, `.rst`, `.json`, `.yaml`, `.sql`, `.csv` |
+| Code | `.py`, `.js`, `.ts` |
+| PDF | `.pdf` |
+| Word | `.docx` |
+| Excel | `.xlsx`, `.xls` |
+| PowerPoint | `.pptx` |
 
 ## API Reference
 
@@ -226,14 +237,3 @@ rm -rf /path/to/knowledge/.chroma
 - Python 3.10+
 - ripgrep (`brew install ripgrep` or `apt install ripgrep`) - optional, falls back to grep
 - OpenAI-compatible API (OpenRouter, vLLM, Azure OpenAI, etc.)
-
-### Supported File Formats
-
-| Format | Extensions | Library |
-|--------|------------|---------|
-| Markdown | `.md` | Built-in |
-| Text | `.txt`, `.rst`, `.json`, `.yaml`, `.sql`, `.py`, `.js`, `.ts`, `.csv` | Built-in |
-| PDF | `.pdf` | pypdf |
-| Word | `.docx` | python-docx |
-| Excel | `.xlsx`, `.xls` | openpyxl |
-| PowerPoint | `.pptx` | python-pptx |

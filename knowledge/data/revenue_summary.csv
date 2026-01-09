@@ -1,0 +1,29 @@
+date,region,product_category,revenue,units_sold,avg_order_value
+2024-01,Central,Electronics,1250000,4200,297.62
+2024-01,Central,Clothing,890000,12500,71.20
+2024-01,Central,Food & Beverage,650000,28000,23.21
+2024-01,Eastern,Electronics,980000,3100,316.13
+2024-01,Eastern,Clothing,720000,9800,73.47
+2024-01,Eastern,Food & Beverage,480000,21000,22.86
+2024-01,Western,Electronics,1100000,3600,305.56
+2024-01,Western,Clothing,810000,11200,72.32
+2024-01,Western,Food & Beverage,520000,24000,21.67
+2024-02,Central,Electronics,1320000,4400,300.00
+2024-02,Central,Clothing,920000,13000,70.77
+2024-02,Central,Food & Beverage,680000,29500,23.05
+2024-02,Eastern,Electronics,1050000,3300,318.18
+2024-02,Eastern,Clothing,750000,10200,73.53
+2024-02,Eastern,Food & Beverage,510000,22000,23.18
+2024-02,Western,Electronics,1180000,3800,310.53
+2024-02,Western,Clothing,850000,11800,72.03
+2024-02,Western,Food & Beverage,550000,25500,21.57
+2024-03,Central,Electronics,1400000,4600,304.35
+2024-03,Central,Clothing,980000,13800,71.01
+2024-03,Central,Food & Beverage,720000,31000,23.23
+2024-03,Eastern,Electronics,1120000,3500,320.00
+2024-03,Eastern,Clothing,800000,10800,74.07
+2024-03,Eastern,Food & Beverage,540000,23500,22.98
+2024-03,Western,Electronics,1250000,4000,312.50
+2024-03,Western,Clothing,900000,12500,72.00
+2024-03,Western,Food & Beverage,580000,27000,21.48
+
