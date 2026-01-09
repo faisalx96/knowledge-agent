@@ -115,7 +115,8 @@ def create_knowledge_agent(
     base_url: str,
     model: str,
     callbacks: List = None,
-    checkpointer=None
+    checkpointer=None,
+    custom_instructions: Optional[str] = None
 ):
     """
     Create a knowledge agent with parallel tool execution.
@@ -127,6 +128,7 @@ def create_knowledge_agent(
         model: LLM model name
         callbacks: List of callback handlers (Rich, Langfuse, etc.)
         checkpointer: Optional checkpointer for conversation memory
+        custom_instructions: Optional custom instructions appended to system prompt
 
     Returns:
         Compiled LangGraph agent
@@ -150,6 +152,10 @@ def create_knowledge_agent(
 
     # Get system prompt with knowledge directory
     system_prompt = get_system_prompt(knowledge_dir=knowledge_dir)
+    
+    # Append custom instructions if provided
+    if custom_instructions:
+        system_prompt += f"\n\n<custom_instructions>\n{custom_instructions}\n</custom_instructions>"
 
     async def call_agent(state: AgentState) -> dict:
         """Call the LLM with current messages."""
@@ -251,6 +257,7 @@ class KnowledgeAgent:
         embedding_model: Embedding model name (or EMBEDDING_MODEL env var)
         top_k: Max semantic search results (default: 10)
         min_score: Min similarity threshold (default: 0.5)
+        custom_instructions: Custom instructions appended to system prompt (optional)
 
     Raises:
         ValueError: If any required parameter is missing.
@@ -265,9 +272,10 @@ class KnowledgeAgent:
         ... )
         >>> result = await agent.ask("What tables contain employee data?")
         >>>
-        >>> # New files added to knowledge_dir are automatically indexed
-        >>> # on the next ask() call. Or manually trigger:
-        >>> agent.reindex()
+        >>> # Customize agent behavior with custom instructions:
+        >>> agent = KnowledgeAgent(
+        ...     custom_instructions="Always respond in Arabic. Focus on HR-related queries."
+        ... )
     """
 
     def __init__(
@@ -279,6 +287,7 @@ class KnowledgeAgent:
         embedding_model: Optional[str] = None,
         top_k: int = 10,
         min_score: float = 0.5,
+        custom_instructions: Optional[str] = None,
     ):
         # Required: knowledge_dir
         self.knowledge_dir = knowledge_dir or os.getenv("KNOWLEDGE_DIR")
@@ -308,6 +317,9 @@ class KnowledgeAgent:
         # Semantic search settings
         self.top_k = top_k
         self.min_score = min_score
+
+        # Custom instructions for agent behavior
+        self.custom_instructions = custom_instructions
 
         # Lazy initialization of the internal agent
         self._agent = None
@@ -362,6 +374,7 @@ class KnowledgeAgent:
                 api_key=self.api_key,
                 base_url=self.base_url,
                 model=self.model,
+                custom_instructions=self.custom_instructions,
             )
         return self._agent
 

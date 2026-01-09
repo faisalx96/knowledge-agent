@@ -8,6 +8,7 @@ An LLM-powered agent that retrieves information from a markdown knowledge base u
 - **Multi-format support** - Indexes Markdown, PDF, Word, Excel, PowerPoint, and more
 - **Semantic search** - Find content by meaning using ChromaDB embeddings
 - **File tools** - grep, glob, read, ls for precise retrieval
+- **Customizable** - Add custom instructions to tailor agent behavior
 
 ## Installation
 
@@ -26,6 +27,7 @@ agent = KnowledgeAgent(
     base_url="https://openrouter.ai/api/v1",
     model="anthropic/claude-3.5-sonnet",
     embedding_model="openai/text-embedding-3-small",
+    custom_instructions="Always respond in Arabic.",  # optional
 )
 
 result = agent.ask_sync("What tables contain employee data?")
@@ -63,6 +65,7 @@ agent = KnowledgeAgent(
     embedding_model="openai/text-embedding-3-small",  # or EMBEDDING_MODEL env var
     top_k=10,                            # Max semantic search results (default: 10)
     min_score=0.5,                       # Min similarity threshold (default: 0.5)
+    custom_instructions=None,            # Custom prompt instructions (optional)
 )
 
 # Async - automatically indexes new files before each query
@@ -71,17 +74,40 @@ result = await agent.ask("What tables exist?")
 # Sync version
 result = agent.ask_sync("What tables exist?")
 
-# Skip auto-indexing for faster queries (if you know nothing changed)
-result = await agent.ask("Quick question", auto_index=False)
-
-# Manual re-index (with progress output)
-agent.reindex()
-
-# Force full re-index (all files, even unchanged)
-agent.reindex(force=True)
+# If you add new files to knowledge_dir, they're auto-indexed on next query.
+# But you can also manually trigger indexing:
+agent.reindex()              # Index new/modified files (with progress output)
+agent.reindex(force=True)    # Rebuild entire index from scratch
 ```
 
 All 5 parameters are required (via argument or env var). Missing any will raise `ValueError`.
+
+### Custom Instructions
+
+Customize agent behavior by providing custom instructions that are appended to the system prompt:
+
+```python
+# Respond in Arabic
+agent = KnowledgeAgent(
+    custom_instructions="Always respond in Arabic (العربية)."
+)
+
+# Domain-specific focus
+agent = KnowledgeAgent(
+    custom_instructions="Focus only on HR-related data. Ignore financial tables."
+)
+
+# Response format
+agent = KnowledgeAgent(
+    custom_instructions="""
+    - Always include SQL code examples
+    - Format output in markdown tables
+    - Cite file paths for all claims
+    """
+)
+```
+
+Custom instructions are placed at the end of the system prompt for maximum effect.
 
 ## Integration Patterns
 
