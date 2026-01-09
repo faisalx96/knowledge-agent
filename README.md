@@ -4,7 +4,8 @@ An LLM-powered agent that retrieves information from a markdown knowledge base u
 
 ## Features
 
-- **Auto-indexing** - Automatically indexes markdown files on first use (no manual step)
+- **Auto-indexing** - Automatically indexes files on first use and detects new/modified files before each query
+- **Multi-format support** - Indexes Markdown, PDF, Word, Excel, PowerPoint, and more
 - **Semantic search** - Find content by meaning using ChromaDB embeddings
 - **File tools** - grep, glob, read, ls for precise retrieval
 
@@ -64,11 +65,20 @@ agent = KnowledgeAgent(
     min_score=0.5,                       # Min similarity threshold (default: 0.5)
 )
 
-# Async
+# Async - automatically indexes new files before each query
 result = await agent.ask("What tables exist?")
 
-# Sync
+# Sync version
 result = agent.ask_sync("What tables exist?")
+
+# Skip auto-indexing for faster queries (if you know nothing changed)
+result = await agent.ask("Quick question", auto_index=False)
+
+# Manual re-index (with progress output)
+agent.reindex()
+
+# Force full re-index (all files, even unchanged)
+agent.reindex(force=True)
 ```
 
 All 5 parameters are required (via argument or env var). Missing any will raise `ValueError`.
@@ -144,15 +154,42 @@ finance_info = await finance_kb.ask("Budget tables?")
 ## How It Works
 
 On first use, the agent:
-1. Scans your `knowledge_dir` for all `.md` files
+1. Scans your `knowledge_dir` for supported files (`.md`, `.pdf`, `.docx`, `.xlsx`, `.pptx`, etc.)
 2. Chunks documents and generates embeddings via your API
 3. Stores the vector index at `{knowledge_dir}/.chroma/`
 
-Subsequent runs use the cached index. Re-indexing happens automatically when files change.
+### Auto-Indexing New Files
 
-### Re-index
+Before each `ask()` call, the agent automatically checks for new or modified files:
+- **New files** are indexed silently (no console output)
+- **Modified files** are re-indexed
+- **Unchanged files** use the cached embeddings
 
-To force re-indexing, delete the `.chroma` folder:
+This means you can add files to your knowledge base at any time, and they'll be available on the next query.
+
+```python
+agent = KnowledgeAgent(...)
+
+# Query works
+result = await agent.ask("What is churn?")
+
+# Add new_topic.md to knowledge/ directory...
+
+# Next query automatically picks up the new file
+result = await agent.ask("Tell me about the new topic")
+```
+
+### Manual Re-indexing
+
+```python
+# Re-index new/modified files with progress output
+agent.reindex()
+
+# Force full re-index (all files, even unchanged)
+agent.reindex(force=True)
+```
+
+Or delete the index folder:
 
 ```bash
 rm -rf /path/to/knowledge/.chroma
@@ -161,5 +198,16 @@ rm -rf /path/to/knowledge/.chroma
 ## Requirements
 
 - Python 3.10+
-- ripgrep (`brew install ripgrep` or `apt install ripgrep`)
+- ripgrep (`brew install ripgrep` or `apt install ripgrep`) - optional, falls back to grep
 - OpenAI-compatible API (OpenRouter, vLLM, Azure OpenAI, etc.)
+
+### Supported File Formats
+
+| Format | Extensions | Library |
+|--------|------------|---------|
+| Markdown | `.md` | Built-in |
+| Text | `.txt`, `.rst`, `.json`, `.yaml`, `.sql`, `.py`, `.js`, `.ts`, `.csv` | Built-in |
+| PDF | `.pdf` | pypdf |
+| Word | `.docx` | python-docx |
+| Excel | `.xlsx`, `.xls` | openpyxl |
+| PowerPoint | `.pptx` | python-pptx |

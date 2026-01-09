@@ -49,6 +49,9 @@ venv.bak/
 *.sqlite
 *.sqlite3
 
+# ChromaDB index (auto-generated)
+.chroma/
+
 # Logs
 *.log
 logs/

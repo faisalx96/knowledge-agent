@@ -2,6 +2,7 @@
 Rich console output for agent visibility.
 Shows thinking, tool calls, and results in real-time.
 """
+import re
 from rich.console import Console
 from rich.panel import Panel
 from rich.syntax import Syntax
@@ -12,7 +13,47 @@ from typing import Any, Dict, List
 import json
 import time
 
+# Try to import bidi for Arabic/RTL text support
+try:
+    from bidi.algorithm import get_display
+    import arabic_reshaper
+    _HAS_BIDI = True
+except ImportError:
+    _HAS_BIDI = False
+
 console = Console()
+
+
+def fix_arabic_text(text: str) -> str:
+    """
+    Fix Arabic text display for terminals.
+    
+    Terminals don't handle RTL text well, so we need to:
+    1. Reshape Arabic characters (connect letters properly)
+    2. Reorder for visual display (RTL -> LTR visual order)
+    """
+    if not _HAS_BIDI:
+        return text
+    
+    # Check if text contains Arabic characters
+    if not re.search(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]', text):
+        return text
+    
+    # Process line by line to preserve structure
+    lines = text.split('\n')
+    fixed_lines = []
+    
+    for line in lines:
+        if re.search(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]', line):
+            # Reshape Arabic characters (connects letters)
+            reshaped = arabic_reshaper.reshape(line)
+            # Reorder for visual display
+            fixed = get_display(reshaped)
+            fixed_lines.append(fixed)
+        else:
+            fixed_lines.append(line)
+    
+    return '\n'.join(fixed_lines)
 
 
 class RichAgentCallback(BaseCallbackHandler):
@@ -131,7 +172,7 @@ class RichAgentCallback(BaseCallbackHandler):
 
                     if text and text.strip():
                         console.print(Panel(
-                            Markdown(text),
+                            Markdown(fix_arabic_text(text)),
                             title="[yellow]Thinking[/yellow]",
                             border_style="yellow"
                         ))
@@ -182,7 +223,6 @@ class RichAgentCallback(BaseCallbackHandler):
             # Extract content if it's a ToolMessage-like string representation
             if "content='" in output_str or 'content="' in output_str:
                 try:
-                    import re
                     # Match content='...' or content="..." up to the next field
                     match = re.search(r"content=['\"](.+?)['\"](?:\s+(?:name|tool_call_id)=|$)", output_str, re.DOTALL)
                     if match:
@@ -208,7 +248,7 @@ class RichAgentCallback(BaseCallbackHandler):
             self.steps_token_history[-1]['tool_output_tokens'] += tool_tokens
 
         console.print(Panel(
-            output_str,
+            fix_arabic_text(output_str),
             title=f"[green]Result from {tool_name}[/green] [dim]({tool_duration:.2f}s)[/dim]",
             border_style="green"
         ))
@@ -223,7 +263,7 @@ class RichAgentCallback(BaseCallbackHandler):
     def on_chain_end(self, outputs: Dict[str, Any], **kwargs):
         if "output" in outputs:
             console.print(Panel(
-                Markdown(outputs["output"]),
+                Markdown(fix_arabic_text(outputs["output"])),
                 title="[bold magenta]Final Answer[/bold magenta]",
                 border_style="magenta"
             ))
@@ -233,7 +273,7 @@ def print_agent_header(query: str):
     """Print a nice header for the agent run."""
     console.print("\n" + "=" * 60)
     console.print(Panel(
-        f"[bold]{query}[/bold]",
+        f"[bold]{fix_arabic_text(query)}[/bold]",
         title="[bold blue]Query[/bold blue]",
         border_style="blue"
     ))

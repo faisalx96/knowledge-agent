@@ -138,6 +138,8 @@ def create_knowledge_agent(
         api_key=api_key,
         temperature=0,
         streaming=True,
+        timeout=10,  # 10 second timeout
+        max_retries=2,  # Retry twice on failure
         extra_body={
             "provider": {"sort": "latency"}  # Route to fastest provider
         },
@@ -157,7 +159,11 @@ def create_knowledge_agent(
         if not messages or not isinstance(messages[0], SystemMessage):
             messages = [SystemMessage(content=system_prompt)] + list(messages)
 
-        response = await llm_with_tools.ainvoke(messages)
+        # Pass callbacks to LLM for Rich console visibility
+        response = await llm_with_tools.ainvoke(
+            messages,
+            config={"callbacks": _current_callbacks} if _current_callbacks else None
+        )
         return {"messages": [response]}
 
     def should_continue(state: AgentState) -> str:
@@ -235,6 +241,7 @@ class KnowledgeAgent:
     Knowledge retrieval agent client.
 
     A clean interface for querying a knowledge base using an LLM-powered agent.
+    Automatically indexes new or modified files before each query.
 
     Args:
         knowledge_dir: Path to knowledge base directory (or KNOWLEDGE_DIR env var)
@@ -257,6 +264,10 @@ class KnowledgeAgent:
         ...     embedding_model="openai/text-embedding-3-small",
         ... )
         >>> result = await agent.ask("What tables contain employee data?")
+        >>>
+        >>> # New files added to knowledge_dir are automatically indexed
+        >>> # on the next ask() call. Or manually trigger:
+        >>> agent.reindex()
     """
 
     def __init__(
@@ -301,28 +312,37 @@ class KnowledgeAgent:
         # Lazy initialization of the internal agent
         self._agent = None
 
+        # Store indexer for reuse (auto-indexing on new files)
+        self._indexer = None
+
         # Auto-index knowledge directory for semantic search
         self._ensure_indexed()
 
-    def _ensure_indexed(self):
+    def _ensure_indexed(self, verbose: bool = True):
         """
         Ensure knowledge directory is indexed for semantic search.
 
         Creates or updates the ChromaDB index at {knowledge_dir}/.chroma
         if needed (new files or modified files detected).
+
+        Args:
+            verbose: If True, print indexing progress (default for initial index)
         """
         # Initialize all tools with this knowledge directory
         init_tools(self.knowledge_dir)
 
-        # Index for semantic search (using OpenAI-compatible embeddings)
-        indexer = KnowledgeIndexer(
-            knowledge_dir=self.knowledge_dir,
-            api_key=self.api_key,
-            base_url=self.base_url,
-            embedding_model=self.embedding_model,
-        )
-        if indexer.needs_indexing():
-            indexer.index_all()
+        # Create indexer if not exists
+        if self._indexer is None:
+            self._indexer = KnowledgeIndexer(
+                knowledge_dir=self.knowledge_dir,
+                api_key=self.api_key,
+                base_url=self.base_url,
+                embedding_model=self.embedding_model,
+            )
+
+        # Index if needed (new or modified files)
+        if self._indexer.needs_indexing():
+            self._indexer.index_all(verbose=verbose)
 
         # Initialize semantic search module with settings
         init_semantic_search(
@@ -345,12 +365,36 @@ class KnowledgeAgent:
             )
         return self._agent
 
-    async def ask(self, query: str) -> str:
+    def reindex(self, force: bool = False, verbose: bool = True):
+        """
+        Manually trigger re-indexing of the knowledge base.
+
+        Args:
+            force: If True, re-index all files even if unchanged (default: False)
+            verbose: If True, print indexing progress (default: True)
+
+        Example:
+            >>> agent.reindex()  # Index new/modified files
+            >>> agent.reindex(force=True)  # Re-index everything
+        """
+        if self._indexer is None:
+            self._indexer = KnowledgeIndexer(
+                knowledge_dir=self.knowledge_dir,
+                api_key=self.api_key,
+                base_url=self.base_url,
+                embedding_model=self.embedding_model,
+            )
+        self._indexer.index_all(force=force, verbose=verbose)
+
+    async def ask(self, query: str, auto_index: bool = True) -> str:
         """
         Query the knowledge base asynchronously.
 
+        Automatically indexes any new or modified files before querying.
+
         Args:
             query: Natural language question about the knowledge base.
+            auto_index: If True, check for and index new files before query (default: True)
 
         Returns:
             Answer string from the agent.
@@ -358,15 +402,22 @@ class KnowledgeAgent:
         Example:
             >>> result = await agent.ask("What tables contain employee data?")
         """
+        # Auto-index new files (silent - no verbose output)
+        if auto_index:
+            self._ensure_indexed(verbose=False)
+
         agent = self._get_agent()
         return await run_agent(query=query, agent=agent, callbacks=[], thread_id="default")
 
-    def ask_sync(self, query: str) -> str:
+    def ask_sync(self, query: str, auto_index: bool = True) -> str:
         """
         Query the knowledge base synchronously.
 
+        Automatically indexes any new or modified files before querying.
+
         Args:
             query: Natural language question about the knowledge base.
+            auto_index: If True, check for and index new files before query (default: True)
 
         Returns:
             Answer string from the agent.
@@ -374,4 +425,4 @@ class KnowledgeAgent:
         Example:
             >>> result = agent.ask_sync("What tables contain employee data?")
         """
-        return asyncio.run(self.ask(query))
+        return asyncio.run(self.ask(query, auto_index=auto_index))

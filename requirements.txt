@@ -10,9 +10,21 @@ openai>=1.0.0
 # Vector Database (embedded, no server needed)
 chromadb>=1.0.0
 
+# Document parsing (PDF, DOCX, XLSX, PPTX)
+# Primary: unstructured (comprehensive)
+# Fallbacks: individual libraries if unstructured fails
+openpyxl>=3.0.0      # Excel
+python-docx>=0.8.0   # Word
+python-pptx>=0.6.0   # PowerPoint
+pypdf>=3.0.0         # PDF
+
 # Visibility
 rich>=13.0.0
 langfuse>=2.0.0
+
+# Arabic/RTL text support (optional but recommended)
+python-bidi>=0.4.2
+arabic-reshaper>=3.0.0
 
 # Testing
 pytest>=7.0.0

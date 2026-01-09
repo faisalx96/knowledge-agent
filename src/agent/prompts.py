@@ -14,7 +14,9 @@ def _get_file_tree(knowledge_dir: str) -> str:
     lines = ["knowledge/"]
 
     def walk_dir(dir_path: Path, prefix: str = ""):
-        items = sorted(dir_path.iterdir(), key=lambda p: (p.is_file(), p.name))
+        # Filter out hidden directories (like .chroma)
+        items = [p for p in dir_path.iterdir() if not p.name.startswith('.')]
+        items = sorted(items, key=lambda p: (p.is_file(), p.name))
         for i, item in enumerate(items):
             is_last = i == len(items) - 1
             connector = "└── " if is_last else "├── "

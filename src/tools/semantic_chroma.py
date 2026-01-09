@@ -17,7 +17,8 @@ from langchain_core.tools import tool
 _collection = None
 _knowledge_dir = None
 _default_top_k = 10
-_default_min_score = 0.5
+_default_min_score = 0.3
+
 
 
 def init_semantic_search(
@@ -94,7 +95,7 @@ def semantic_search(
 
     # Use defaults from config if not specified
     effective_top_k = top_k if top_k is not None else _default_top_k
-    effective_min_score = min_score if min_score is not None else _default_min_score
+    effective_min_score = _default_min_score
 
     # Build where filter if path_filter provided
     where_filter = None
@@ -102,15 +103,24 @@ def semantic_search(
         # ChromaDB uses $contains for substring matching
         where_filter = {"path": {"$contains": path_filter}}
 
-    try:
-        results = _collection.query(
-            query_texts=[query],
-            n_results=effective_top_k,
-            where=where_filter,
-            include=["documents", "metadatas", "distances"]
-        )
-    except Exception as e:
-        return f"Error during semantic search: {e}"
+    # Retry up to 3 times for transient API failures
+    last_error = None
+    for attempt in range(3):
+        try:
+            results = _collection.query(
+                query_texts=[query],
+                n_results=effective_top_k,
+                where=where_filter,
+                include=["documents", "metadatas", "distances"]
+            )
+            break  # Success
+        except Exception as e:
+            last_error = e
+            if attempt < 2:
+                import time
+                time.sleep(1)  # Wait 1 second before retry
+    else:
+        return f"Error during semantic search (after 3 attempts): {last_error}"
 
     # Check if we got any results
     if not results["documents"] or not results["documents"][0]:
